@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+desktop/build/
+desktop/dist/
+*.spec
+lexi-release/

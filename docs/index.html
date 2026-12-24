@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>律词 · 法务桌面悬浮词典</title>
+<style>
+:root{
+  --ink:#252a28; --ink-2:#444b47; --muted:#7c847f; --faint:#a3aaa5;
+  --line:#eceeea; --line-strong:#dfe3de; --soft:#f7f8f6; --paper:#fbfbfa;
+  --accent:#b95754; --accent-deep:#9f4442; --accent-soft:#faece9; --accent-line:#f1d3cf;
+  --sage:#5f7869; --sage-soft:#eef4ef; --sage-line:#dbe8de;
+  --shadow:0 24px 64px rgba(30,37,33,.13),0 3px 12px rgba(30,37,33,.06);
+  --sans:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+  --serif:Georgia,"Times New Roman","Songti SC","SimSun",serif;
+}
+*{box-sizing:border-box}
+html{background:#fff;scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input{font:inherit}
+button{color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid #c96b66;outline-offset:2px}
+button{cursor:pointer}
+svg{display:block}
+[hidden]{display:none!important}
+.icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Top bar */
+.topbar{height:66px;padding:0 30px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:24px;position:sticky;top:0;z-index:30}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{width:36px;height:36px;border-radius:11px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:"Songti SC","SimSun",serif;font-size:19px;font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.brand-copy{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand-name{font-size:18px;font-weight:760;letter-spacing:.02em}
+.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.08em}
+.top-actions{display:flex;align-items:center;gap:9px;min-width:0}
+.status-chip{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:#fff;display:flex;align-items:center;gap:7px;color:var(--ink-2);font-size:12px;white-space:nowrap}
+.status-chip kbd{font-family:Consolas,monospace;font-size:11px;color:var(--ink);background:#f5f6f4;border:1px solid var(--line);border-bottom-color:#d9ddd8;border-radius:5px;padding:1px 5px}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#65a079;box-shadow:0 0 0 3px #edf5ef}
+.status-dot.off{background:#b9beba;box-shadow:0 0 0 3px #f0f1ef}
+.btn-primary,.btn-quiet,.btn-outline,.btn-danger{height:35px;border-radius:9px;padding:0 13px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12.5px;font-weight:650;white-space:nowrap;transition:background .18s,border-color .18s,transform .18s}
+.btn-primary{background:var(--ink);border:1px solid var(--ink);color:#fff}
+.btn-primary:hover{background:#343b37;transform:translateY(-1px)}
+.btn-quiet{background:#f5f6f4;border:1px solid transparent;color:var(--ink-2)}
+.btn-quiet:hover{background:#eef0ed}
+.btn-outline{background:#fff;border:1px solid var(--line-strong);color:var(--ink-2)}
+.btn-outline:hover{border-color:#cbd0ca;background:#fafbf9}
+.btn-danger{background:#fff;border:1px solid var(--accent-line);color:var(--accent-deep)}
+.btn-danger:hover{background:#fdf3f1}
+.btn-primary .icon,.btn-quiet .icon,.btn-outline .icon,.btn-danger .icon{width:15px;height:15px}
+
+/* Workspace */
+.workspace{min-height:calc(100vh - 66px);padding:27px 446px 34px 32px;background:#fff}
+.workspace-inner{max-width:1080px;margin:0 auto}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:20px}
+.eyebrow{margin:0 0 7px;color:var(--accent);font-size:10.5px;font-weight:760;letter-spacing:.14em}
+h1{margin:0;font-size:clamp(24px,2.2vw,34px);line-height:1.24;letter-spacing:-.025em;font-weight:760}
+.intro-copy{margin:7px 0 0;color:var(--muted);font-size:13px;max-width:600px}
+.stack-note{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11.5px;padding-bottom:5px;white-space:nowrap}
+.stack-note span{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:13px}
+.metric{border:1px solid var(--line);border-radius:13px;background:var(--paper);padding:14px 15px 13px;min-width:0}
+.metric-head{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11.5px}
+.metric-icon{width:27px;height:27px;border-radius:8px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+.metric-icon .icon{width:14px;height:14px}
+.metric-value{display:flex;align-items:baseline;gap:5px;margin-top:8px;white-space:nowrap}
+.metric-value strong{font:760 24px/1 var(--sans);letter-spacing:-.035em}
+.metric-value small{font-size:11px;color:var(--muted)}
+.metric-foot{margin-top:7px;color:var(--faint);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.content-grid{display:grid;gap:13px}
+.document-card{border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 8px 30px rgba(32,39,35,.035);overflow:hidden}
+.doc-head{height:58px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line)}
+.doc-title{display:flex;align-items:center;gap:10px;min-width:0}
+.doc-title-icon{width:30px;height:30px;border-radius:8px;background:var(--soft);display:grid;place-items:center;color:var(--ink-2)}
+.doc-title-icon .icon{width:15px;height:15px}
+.doc-title strong{display:block;font-size:13px;line-height:1.3}
+.doc-title span{display:block;color:var(--muted);font-size:10.5px;margin-top:1px}
+.doc-controls{display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;align-items:center;padding:3px;border-radius:9px;background:#f3f4f2;gap:2px}
+.seg button{height:27px;padding:0 11px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:11.5px;font-weight:650;white-space:nowrap;transition:all .18s}
+.seg button.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(30,36,32,.1)}
+.draft-tag{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.draft-tag i{width:6px;height:6px;border-radius:50%;background:#d29a65}
+.doc-panel{padding:24px 28px 23px;min-height:246px;background:#fff}
+.doc-panel[data-doc="zh"]{font-family:"Songti SC","STSong","SimSun",serif}
+.clause-meta{display:flex;align-items:center;gap:8px;margin-bottom:14px;color:var(--muted);font:600 10.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase}
+.clause-meta::before{content:"";width:22px;height:1px;background:#cfd4cf}
+.legal-text{margin:0;font:400 clamp(17px,1.55vw,21px)/1.95 var(--serif);color:#303633;letter-spacing:.002em}
+.doc-panel[data-doc="zh"] .legal-text{font-size:clamp(17px,1.55vw,20px);line-height:2.05;letter-spacing:.02em}
+.word-link{display:inline;border:0;border-bottom:1px dashed #d2a09c;background:transparent;color:inherit;font:inherit;line-height:inherit;padding:0 1px;margin:0;border-radius:3px;transition:background .15s,color .15s,border-color .15s}
+.word-link:hover,.word-link:focus-visible{background:var(--accent-soft);color:var(--accent-deep);border-bottom-color:var(--accent);outline:none}
+.doc-foot{min-height:42px;padding:9px 18px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--muted);font-size:10.5px;background:#fff}
+.doc-foot span{display:inline-flex;align-items:center;gap:6px}
+.doc-foot kbd{font-family:Consolas,monospace;font-size:10px;font-weight:700;color:var(--ink-2);background:#f5f6f4;border:1px solid var(--line);border-bottom-color:#d9ddd8;border-radius:4px;padding:1px 4px}
+.insight-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.mini-card{border:1px solid var(--line);border-radius:14px;background:#fff;padding:15px 16px;min-width:0}
+.mini-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.mini-title{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:720}
+.mini-title .icon{width:15px;height:15px;color:var(--muted)}
+.mini-caption{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.hotkey-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.key-combo{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.key-combo kbd{min-width:29px;height:29px;padding:0 8px;display:inline-grid;place-items:center;border:1px solid #d9ddd8;border-bottom-width:2px;border-radius:7px;background:#f9faf8;color:var(--ink);font:700 11px/1 Consolas,monospace;white-space:nowrap}
+.key-combo .plus{color:var(--faint);font-size:10px}
+.cache-summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:29px}
+.cache-chip{height:27px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:#fafbf9;color:var(--ink-2);font-size:11px;display:inline-flex;align-items:center;gap:5px;transition:all .16s}
+.cache-chip:hover{border-color:#cfd5cf;background:#fff;color:var(--ink)}
+.cache-chip i{width:5px;height:5px;border-radius:50%;background:#78a188}
+.cache-empty{font-size:11px;color:var(--faint);padding:5px 0}
+
+/* Floating dictionary */
+.dict-window{position:fixed;right:24px;bottom:20px;z-index:50;width:392px;height:min(656px,calc(100vh - 88px));min-height:580px;background:#fff;border:1px solid #e8ebe7;border-radius:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;isolation:isolate}
+.dict-window.dragging{box-shadow:0 30px 78px rgba(28,35,31,.2),0 4px 16px rgba(28,35,31,.08);user-select:none}
+.window-head{height:55px;padding:0 12px 0 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;cursor:move;touch-action:none;background:#fff}
+.window-brand{display:flex;align-items:center;gap:9px;min-width:0;pointer-events:none}
+.window-mark{width:28px;height:28px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 15px/1 "Songti SC","SimSun",serif;flex:none}
+.window-brand strong{display:block;font-size:13.5px;line-height:1.2;font-weight:760;letter-spacing:.02em}
+.window-brand small{display:block;color:var(--muted);font-size:9.5px;margin-top:2px;letter-spacing:.05em}
+.window-tools{display:flex;align-items:center;gap:2px}
+.icon-btn{width:31px;height:31px;border:0;border-radius:8px;background:transparent;color:#7e8681;display:grid;place-items:center;cursor:pointer;transition:background .16s,color .16s}
+.icon-btn:hover{background:#f4f5f3;color:var(--ink)}
+.icon-btn.active{color:var(--accent-deep);background:var(--accent-soft)}
+.icon-btn .icon{width:16px;height:16px}
+.drag-grip{width:18px;height:31px;display:grid;place-items:center;color:#c1c6c2;margin-left:2px}
+.drag-grip .icon{width:14px;height:14px}
+.window-main{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:#fff}
+.search-zone{padding:12px 15px 9px;flex:none;border-bottom:1px solid #f1f2ef}
+.search-zone-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.direction-seg{display:inline-flex;padding:3px;border-radius:9px;background:#f3f5f2;gap:2px}
+.direction-seg button{height:26px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:#7d8580;font-size:10.5px;font-weight:660;white-space:nowrap;transition:all .16s}
+.direction-seg button.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(29,36,32,.1)}
+.pin-readout{font-size:9.5px;color:var(--faint);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.pin-readout i{width:5px;height:5px;border-radius:50%;background:#7ca18a}
+.pin-readout i.off{background:#c0c5c1}
+.search-row{display:flex;align-items:center;gap:7px}
+.search-box{height:42px;flex:1;min-width:0;border:1px solid #e1e5e0;border-radius:11px;background:#f8f9f7;display:flex;align-items:center;padding:0 9px 0 12px;transition:border-color .18s,box-shadow .18s,background .18s}
+.search-box:focus-within{border-color:#d5aaa6;background:#fff;box-shadow:0 0 0 3px #fbefed}
+.search-box>.icon{width:16px;height:16px;color:#8c948f;margin-right:7px}
+.search-box input{height:100%;min-width:0;flex:1;border:0;outline:0;background:transparent;color:var(--ink);font-size:13px;font-weight:560}
+.search-box input::placeholder{color:#a0a7a2;font-weight:400}
+.clear-input{width:25px;height:25px;border:0;border-radius:7px;background:transparent;color:#9ca39e;display:grid;place-items:center}
+.clear-input:hover{background:#eceeeb;color:var(--ink)}
+.clear-input .icon{width:13px;height:13px}
+.query-btn{width:42px;height:42px;flex:none;border:0;border-radius:11px;background:var(--ink);color:#fff;display:grid;place-items:center;box-shadow:0 4px 10px rgba(32,38,34,.16);transition:background .16s,transform .16s}
+.query-btn:hover{background:var(--accent-deep);transform:translateY(-1px)}
+.query-btn:active{transform:translateY(0)}
+.query-btn .icon{width:18px;height:18px}
+.search-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:21px}
+.quick-terms{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden}
+.quick-terms button{height:21px;padding:0 7px;border:1px solid #e9ece8;border-radius:6px;background:#fff;color:#77807a;font-size:9.5px;white-space:nowrap;transition:all .15s}
+.quick-terms button:hover{border-color:#d8dcd8;color:var(--ink);background:#fafbf9}
+.detect-hint{font-size:9.5px;color:#8b938e;white-space:nowrap;flex:none}
+.detect-hint.warn{color:var(--accent-deep)}
+.result-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 18px;scrollbar-width:thin;scrollbar-color:#d9ddd8 transparent}
+.result-scroll::-webkit-scrollbar{width:5px}
+.result-scroll::-webkit-scrollbar-thumb{background:#dfe3de;border-radius:10px}
+.result-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.source-row{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.source-badge{height:21px;padding:0 7px;border-radius:6px;background:var(--sage-soft);color:#526c5c;font-size:9.5px;font-weight:680;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.source-badge.cache{background:#f3f4f1;color:#606963}
+.source-badge .icon{width:11px;height:11px}
+.latency{font-size:9.5px;color:var(--faint);white-space:nowrap}
+.copy-btn{width:27px;height:27px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#858d88;display:grid;place-items:center;flex:none}
+.copy-btn:hover{color:var(--ink);border-color:#d0d5d0}
+.copy-btn .icon{width:13px;height:13px}
+.word-head{margin-bottom:15px}
+.word-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.word-title{margin:0;font:760 27px/1.2 var(--serif);letter-spacing:-.025em;color:var(--ink);overflow-wrap:anywhere}
+.pronounce{width:28px;height:28px;border:0;border-radius:8px;background:var(--soft);color:#65706a;display:grid;place-items:center}
+.pronounce:hover{background:var(--accent-soft);color:var(--accent-deep)}
+.pronounce .icon{width:14px;height:14px}
+.phonetic{margin-top:6px;color:#69726d;font:400 12.5px/1.4 "Segoe UI",Arial,sans-serif;letter-spacing:.015em}
+.word-kind{margin-top:6px;display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10.5px}
+.word-kind span:first-child{color:var(--ink-2);font-weight:700}
+.result-section{padding:14px 0;border-top:1px solid var(--line)}
+.result-section:first-of-type{border-top:0;padding-top:0}
+.section-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.section-label h3{margin:0;font-size:10.5px;line-height:1.2;color:var(--muted);font-weight:720;letter-spacing:.08em}
+.section-label span{font-size:10px;color:var(--faint)}
+.meaning-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.meaning-list li{position:relative;padding-left:17px;color:#363c39;font-size:13px;line-height:1.65}
+.meaning-list li::before{content:attr(data-index);position:absolute;left:0;top:1px;color:#a2a9a4;font:700 9px/18px Georgia,serif}
+.legal-callout{border:1px solid var(--accent-line);border-radius:11px;background:#fdf5f3;padding:12px 13px 13px;position:relative}
+.legal-title{display:flex;align-items:center;gap:7px;margin-bottom:7px;color:var(--accent-deep);font-size:10.5px;font-weight:760;letter-spacing:.05em}
+.legal-title .icon{width:14px;height:14px}
+.legal-callout p{margin:0;color:#4b403e;font-size:12.5px;line-height:1.75}
+.legal-callout mark{background:#f8d6d1;color:#9e3f3d;border-radius:3px;padding:1px 3px;font-weight:690;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.legal-callout.zh{background:#fbf6f2;border-color:#eeddd2}
+.legal-callout.zh .legal-title{color:#a45545}
+.legal-callout.zh mark{background:#f6dfd2;color:#974838}
+.syn-groups{display:grid;gap:9px}
+.syn-row{display:grid;gap:6px}
+.syn-label{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:var(--ink-2)}
+.syn-label i{width:6px;height:6px;border-radius:2px;background:var(--accent)}
+.syn-label.general i{background:#7c9585}
+.syn-label.formal{color:var(--accent-deep)}
+.syn-label.general{color:#526b5c}
+.syn-words{display:flex;flex-wrap:wrap;gap:5px}
+.syn-word{display:inline-flex;align-items:center;min-height:25px;padding:3px 8px;border-radius:6px;border:1px solid var(--accent-line);background:#fdf6f4;color:#7f4541;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.syn-row.general .syn-word{border-color:#dce7df;background:#f4f8f5;color:#4e6558}
+.result-note{margin:13px 0 0;padding-top:11px;border-top:1px dashed var(--line);color:var(--faint);font-size:9.5px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.result-animate{animation:resultIn .22s ease both}
+@keyframes resultIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.loading-state,.empty-state{min-height:355px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 24px;color:var(--muted)}
+.empty-icon{width:46px;height:46px;border-radius:14px;background:var(--soft);display:grid;place-items:center;color:var(--muted);margin-bottom:13px}
+.empty-state strong{color:var(--ink);font-size:13px;margin-bottom:5px}
+.empty-state span{font-size:11px;line-height:1.7;max-width:255px}
+.empty-state button{margin-top:14px}
+.skeleton{display:grid;gap:10px;width:100%;padding-top:5px}
+.sk{height:12px;border-radius:6px;background:#f2f3f1;position:relative;overflow:hidden}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:shimmer 1.25s infinite}
+.sk.title{height:28px;width:48%;margin-bottom:4px}.sk.short{width:35%}.sk.mid{width:72%}.sk.block{height:82px;border-radius:11px;margin-top:8px}
+@keyframes shimmer{to{transform:translateX(100%)}}
+.dir-label{font-size:10px;color:var(--muted);background:#f5f6f4;border-radius:5px;padding:2px 6px;font-weight:650}
+.dir-label.formal{background:var(--accent-soft);color:var(--accent-deep)}
+.dir-label.general{background:var(--sage-soft);color:#526b5c}
+
+/* Settings drawer */
+.settings-drawer{position:absolute;inset:0;z-index:12;background:#fff;transform:translateX(103%);transition:transform .28s cubic-bezier(.22,.72,.24,1);display:flex;flex-direction:column;visibility:hidden}
+.settings-drawer.open{transform:none;visibility:visible}
+.settings-head{height:55px;padding:0 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex:none}
+.settings-head strong{font-size:13.5px;font-weight:760}
+.settings-body{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 20px}
+.set-section{padding:15px 0;border-bottom:1px solid var(--line)}
+.set-section:last-child{border-bottom:0}
+.set-title{display:flex;align-items:center;gap:7px;margin:0 0 5px;font-size:11.5px;font-weight:750}
+.set-title .icon{width:14px;height:14px;color:var(--muted)}
+.set-desc{margin:0 0 11px;color:var(--muted);font-size:10.5px;line-height:1.65}
+.hotkey-panel{border:1px solid var(--line);border-radius:11px;background:var(--paper);padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hotkey-panel.recording{border-color:#d6aaa6;background:#fdf6f4;box-shadow:0 0 0 3px #fbefed}
+.hotkey-record-status{margin-top:8px;min-height:16px;color:var(--muted);font-size:10px}
+.hotkey-record-status.active{color:var(--accent-deep);font-weight:660}
+.set-actions{display:flex;align-items:center;gap:7px;margin-top:10px;flex-wrap:wrap}
+.text-link{border:0;background:transparent;color:var(--muted);font-size:10.5px;text-decoration:underline;text-underline-offset:3px;padding:4px 2px}
+.text-link:hover{color:var(--accent-deep)}
+.set-btn{height:31px;border-radius:8px;padding:0 10px;font-size:10.5px;font-weight:650;display:inline-flex;align-items:center;gap:5px}
+.set-btn .icon{width:13px;height:13px}
+.cache-stats{display:flex;gap:8px;margin-bottom:10px}
+.cache-stat{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:var(--paper)}
+.cache-stat strong{display:block;font-size:16px;line-height:1.1}
+.cache-stat span{display:block;color:var(--muted);font-size:9.5px;margin-top:3px}
+.cache-list{display:grid;gap:4px;margin-bottom:10px}
+.cache-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 8px;border-radius:8px;background:#fafbf9;border:1px solid #f0f2ef}
+.cache-item button{border:0;background:transparent;padding:0;color:var(--ink);font-size:11px;font-weight:650;text-align:left}
+.cache-item button:hover{color:var(--accent-deep)}
+.cache-item span{font-size:9.5px;color:var(--faint);white-space:nowrap}
+.cache-list-empty{padding:14px 0;text-align:center;color:var(--faint);font-size:10.5px;border:1px dashed var(--line);border-radius:9px}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0}
+.switch-row strong{display:block;font-size:11px}
+.switch-row span{display:block;color:var(--muted);font-size:9.5px;margin-top:2px}
+.switch{width:36px;height:21px;border:0;border-radius:20px;background:#dce0dc;position:relative;transition:background .18s;flex:none}
+.switch::after{content:"";position:absolute;width:15px;height:15px;top:3px;left:3px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .18s}
+.switch[aria-checked="true"]{background:#637d6d}
+.switch[aria-checked="true"]::after{transform:translateX(15px)}
+.proto-note{border-radius:10px;background:#f6f8f5;padding:11px 12px;color:var(--muted);font-size:10px;line-height:1.7;margin-top:2px}
+.proto-note strong{color:var(--ink-2)}
+
+/* Toast & dialogs */
+.toast{position:absolute;left:50%;bottom:16px;z-index:20;transform:translate(-50%,14px);opacity:0;pointer-events:none;background:#2c322f;color:#fff;border-radius:9px;padding:9px 13px;font-size:11px;font-weight:560;box-shadow:0 10px 24px rgba(25,31,28,.22);max-width:calc(100% - 30px);text-align:center;transition:opacity .2s,transform .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+dialog{border:0;border-radius:16px;padding:0;background:#fff;color:var(--ink);box-shadow:0 30px 90px rgba(22,28,25,.25);width:min(360px,calc(100vw - 32px));overflow:hidden}
+dialog::backdrop{background:rgba(27,33,30,.3);backdrop-filter:blur(2px)}
+.dialog-body{padding:22px 22px 18px;text-align:center}
+.dialog-icon{width:43px;height:43px;border-radius:13px;margin:0 auto 13px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-deep)}
+.dialog-icon .icon{width:21px;height:21px}
+.dialog-body h3{margin:0 0 7px;font-size:16px;font-weight:760}
+.dialog-body p{margin:0;color:var(--muted);font-size:12px;line-height:1.75}
+.dialog-body p strong{color:var(--ink)}
+.dialog-body p kbd{font-family:Consolas,monospace;color:var(--accent-deep);background:var(--accent-soft);border-radius:4px;padding:1px 5px}
+.dialog-actions{display:flex;gap:8px;padding:0 18px 18px}
+.dialog-actions button{flex:1;height:36px;border-radius:9px;font-size:12px;font-weight:660}
+.dialog-actions .cancel{border:1px solid var(--line-strong);background:#fff;color:var(--ink-2)}
+.dialog-actions .confirm{border:1px solid var(--ink);background:var(--ink);color:#fff}
+.dialog-actions .danger{border:1px solid var(--accent);background:var(--accent);color:#fff}
+
+@media (max-width:1120px){
+  .workspace{padding:25px 28px 30px}
+  .workspace-inner{max-width:none}
+  .dict-window{position:relative;right:auto;bottom:auto;margin:0 25px 25px auto;height:656px}
+  .metrics{grid-template-columns:repeat(4,1fr)}
+}
+@media (max-width:820px){
+  .topbar{padding:0 16px;gap:10px}
+  .brand-sub,.top-actions .status-chip:first-child{display:none}
+  .top-actions .status-chip{padding:0 9px}
+  .workspace{padding:22px 16px 22px}
+  .intro{align-items:flex-start;flex-direction:column;gap:8px}
+  .stack-note{padding:0}
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .insight-grid{grid-template-columns:1fr}
+  .doc-panel{padding:20px 20px}
+  .dict-window{margin:0 auto 18px;width:calc(100% - 24px);max-width:430px}
+}
+@media (max-width:560px){
+  .topbar{height:60px;padding:0 12px}
+  .brand-name{font-size:16px}.brand-mark{width:33px;height:33px}
+  .top-actions{gap:5px}.top-actions .status-chip{display:none}
+  .top-actions .btn-primary{padding:0 10px}
+  .workspace{min-height:auto;padding:20px 13px}
+  h1{font-size:25px}.intro-copy{font-size:12px}
+  .metrics{gap:8px}.metric{padding:12px}.metric-value strong{font-size:21px}
+  .doc-head{height:auto;min-height:56px;padding:10px 12px;align-items:flex-start;flex-wrap:wrap}
+  .doc-panel{padding:19px 17px;min-height:265px}
+  .legal-text{font-size:17px;line-height:1.9}
+  .doc-foot{padding:9px 13px;align-items:flex-start;flex-direction:column;gap:4px}
+  .mini-card{padding:14px}.hotkey-line{align-items:flex-start;flex-direction:column}
+  .dict-window{width:calc(100% - 16px);height:660px;min-height:660px;border-radius:20px;margin-bottom:10px}
+  .quick-terms button:nth-child(n+3){display:none}
+  .direction-seg button{padding:0 8px}
+}
+@media (max-height:700px) and (min-width:1121px){.dict-window{height:calc(100vh - 78px);min-height:590px;bottom:12px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.4L3 16M3 21v-5h5"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v5M14 11v5"/></symbol>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M9 16h6"/></symbol>
+<symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.7 2.2 18a2 2 0 0 0 1.8 3h16a2 2 0 0 0 1.8-3L13.7 3.7a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.7L16.5 9"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1ZM2 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1ZM7 21h10M12 3v18M3 7h2a5 5 0 0 1 4 2M21 7h-2a5 5 0 0 0-4 2"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">律</div><div class="brand-copy"><span class="brand-name">律词</span><span class="brand-sub">LEXI · 法务桌面悬浮词典</span></div></div>
+  <div class="top-actions">
+    <div class="status-chip" title="窗口置顶状态"><span class="status-dot" id="pinDot"></span><span id="pinStatusText">窗口已置顶</span></div>
+    <div class="status-chip" title="当前划词热键"><span>划词热键</span><kbd id="topHotkey">Ctrl + Shift + Z</kbd></div>
+    <button class="btn-quiet" id="topSettingsBtn" type="button"><svg class="icon"><use href="#i-keyboard"></use></svg><span>热键与缓存</span></button>
+    <button class="btn-primary" id="downloadBtn" type="button"><svg class="icon"><use href="#i-download"></use></svg><span>下载 HTML</span></button>
+  </div>
+</header>
+
+<main class="workspace">
+  <div class="workspace-inner">
+    <section class="intro">
+      <div><p class="eyebrow">INTERACTIVE PROTOTYPE · V1.0</p><h1>法务查词，不离开当前文书</h1><p class="intro-copy">双向语种识别、划词即查与本地缓存，悬浮在屏幕右下角。左侧可直接划选条款，右侧是可拖动、可配置的查词窗口。</p></div>
+      <div class="stack-note"><span></span>Windows · PyQt6 交互原型</div>
+    </section>
+
+    <section class="metrics" aria-label="查询统计">
+      <div class="metric"><div class="metric-head"><span>今日查询</span><div class="metric-icon"><svg class="icon"><use href="#i-search"></use></svg></div></div><div class="metric-value"><strong id="statQueries">0</strong><small>次</small></div><div class="metric-foot">含热键抓取与手动输入</div></div>
+      <div class="metric"><div class="metric-head"><span>缓存命中率</span><div class="metric-icon"><svg class="icon"><use href="#i-zap"></use></svg></div></div><div class="metric-value"><strong id="statHitRate">0</strong><small>%</small></div><div class="metric-foot" id="statHitFoot">0 次直接读取本地缓存</div></div>
+      <div class="metric"><div class="metric-head"><span>平均响应</span><div class="metric-icon"><svg class="icon"><use href="#i-clock"></use></svg></div></div><div class="metric-value"><strong id="statLatency">—</strong><small>ms</small></div><div class="metric-foot">缓存优先，减少接口请求</div></div>
+      <div class="metric"><div class="metric-head"><span>已缓存词条</span><div class="metric-icon"><svg class="icon"><use href="#i-database"></use></svg></div></div><div class="metric-value"><strong id="statCached">0</strong><small>条</small></div><div class="metric-foot">存储于当前浏览器本地</div></div>
+    </section>
+
+    <div class="content-grid">
+      <article class="document-card">
+        <div class="doc-head">
+          <div class="doc-title"><div class="doc-title-icon"><svg class="icon"><use href="#i-file"></use></svg></div><div><strong>股权收购协议 · 审查稿</strong><span>DOCX · 第 8 条 违约责任与不可抗力</span></div></div>
+          <div class="doc-controls"><div class="seg" role="tablist" aria-label="条款语言"><button class="active" type="button" role="tab" aria-selected="true" data-doc-tab="en">English</button><button type="button" role="tab" aria-selected="false" data-doc-tab="zh">中文</button></div><span class="draft-tag"><i></i>审阅中</span></div>
+        </div>
+        <div class="doc-panel" data-doc="en">
+          <div class="clause-meta">Clause 8.2 · Force Majeure &amp; Indemnity</div>
+          <p class="legal-text">Neither <button class="word-link" type="button" data-term="party">party</button> shall be liable for any indirect loss arising from a <button class="word-link" type="button" data-term="force majeure">force majeure</button> event. Each party shall <button class="word-link" type="button" data-term="forthwith">forthwith</button> notify the other in writing, and the <button class="word-link" type="button" data-term="indemnity">indemnity</button> obligations under Clause 8 shall survive <button class="word-link" type="button" data-term="termination">termination</button>.</p>
+        </div>
+        <div class="doc-panel" data-doc="zh" hidden>
+          <div class="clause-meta">第 8.2 条 · 不可抗力与赔偿责任</div>
+          <p class="legal-text">因<button class="word-link" type="button" data-term="不可抗力">不可抗力</button>致使<button class="word-link" type="button" data-term="合同">合同</button>目的不能实现的，任何一方可<button class="word-link" type="button" data-term="解除">解除</button>合同，并应在合理期限内向对方发出书面<button class="word-link" type="button" data-term="通知">通知</button>。<button class="word-link" type="button" data-term="乙方">乙方</button>应就因其<button class="word-link" type="button" data-term="违约">违约</button>造成的损失承担<button class="word-link" type="button" data-term="赔偿">赔偿</button>责任。</p>
+        </div>
+        <div class="doc-foot"><span><svg class="icon" style="width:13px;height:13px"><use href="#i-keyboard"></use></svg>划选任意词句后按 <kbd id="docHotkey">Ctrl + Shift + Z</kbd></span><span>也可点击带虚线的法律词语直接查询</span></div>
+      </article>
+
+      <section class="insight-grid">
+        <div class="mini-card"><div class="mini-head"><div class="mini-title"><svg class="icon"><use href="#i-keyboard"></use></svg>划词快捷键</div><span class="mini-caption">全局监听 · 已注册</span></div><div class="hotkey-line"><div class="key-combo" id="keyComboMirror" aria-label="当前热键"></div><button class="btn-outline" type="button" data-open-hotkey><svg class="icon"><use href="#i-edit"></use></svg>修改</button></div></div>
+        <div class="mini-card"><div class="mini-head"><div class="mini-title"><svg class="icon"><use href="#i-database"></use></svg>本地缓存</div><span class="mini-caption">重复查询优先读取</span></div><div class="cache-summary" id="cacheSummary"></div></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<aside class="dict-window" id="dictWindow" aria-label="律词悬浮词典">
+  <div class="window-head" id="dragHandle">
+    <div class="window-brand"><div class="window-mark">律</div><div><strong>律词</strong><small>法律英语 · 双向词典</small></div></div>
+    <div class="window-tools"><button class="icon-btn active" id="pinBtn" type="button" title="取消置顶" aria-label="切换窗口置顶" aria-pressed="true"><svg class="icon"><use href="#i-pin"></use></svg></button><button class="icon-btn" id="settingsBtn" type="button" title="热键与缓存设置" aria-label="打开设置"><svg class="icon"><use href="#i-settings"></use></svg></button><span class="drag-grip" title="拖动窗口" aria-hidden="true"><svg class="icon"><use href="#i-grip"></use></svg></span></div>
+  </div>
+  <div class="window-main">
+    <div class="search-zone">
+      <div class="search-zone-top"><div class="direction-seg" role="radiogroup" aria-label="翻译方向"><button class="active" type="button" role="radio" aria-checked="true" data-mode="auto">自动识别</button><button type="button" role="radio" aria-checked="false" data-mode="en">英译中</button><button type="button" role="radio" aria-checked="false" data-mode="zh">中译英</button></div><span class="pin-readout"><i id="pinReadoutDot"></i><span id="pinReadoutText">已置顶 · 可拖动</span></span></div>
+      <form class="search-row" id="searchForm" autocomplete="off"><div class="search-box"><svg class="icon"><use href="#i-search"></use></svg><input id="queryInput" type="text" maxlength="60" placeholder="输入英文或中文…" aria-label="查词输入框" spellcheck="false"><button class="clear-input" id="clearInputBtn" type="button" aria-label="清空输入" hidden><svg class="icon"><use href="#i-x"></use></svg></button></div><button class="query-btn" type="submit" aria-label="查询" title="查询"><svg class="icon"><use href="#i-arrow"></use></svg></button></form>
+      <div class="search-meta"><div class="quick-terms" aria-label="示例词条"><button type="button" data-query="indemnity">indemnity</button><button type="button" data-query="对价">对价</button><button type="button" data-query="execute">execute</button></div><span class="detect-hint" id="detectHint">自动识别语种</span></div>
+    </div>
+    <div class="result-scroll" id="resultScroll" aria-live="polite" aria-busy="false"><div id="resultContent"></div></div>
+  </div>
+
+  <section class="settings-drawer" id="settingsDrawer" aria-label="词典设置" aria-hidden="true">
+    <div class="settings-head"><button class="icon-btn" id="closeSettingsBtn" type="button" aria-label="返回查词"><svg class="icon"><use href="#i-back"></use></svg></button><strong>热键与缓存</strong><span style="width:31px"></span></div>
+    <div class="settings-body">
+      <section class="set-section" id="hotkeySection"><h3 class="set-title"><svg class="icon"><use href="#i-keyboard"></use></svg>划词快捷键</h3><p class="set-desc">在任意软件选中文字后按此组合键，抓取文本并自动识别语种发起查询。</p><div class="hotkey-panel" id="hotkeyPanel"><div class="key-combo" id="keyComboSettings"></div><button class="set-btn btn-outline" id="recordHotkeyBtn" type="button"><svg class="icon"><use href="#i-edit"></use></svg><span>重新录制</span></button></div><div class="hotkey-record-status" id="recordStatus">当前热键可用</div><div class="set-actions"><button class="text-link" id="testConflictBtn" type="button">测试占用提示</button></div></section>
+      <section class="set-section" id="cacheSection"><h3 class="set-title"><svg class="icon"><use href="#i-database"></use></svg>本地缓存</h3><p class="set-desc">已查询词条保存在本地，重复查询优先读取缓存；清空后将重新请求释义。</p><div class="cache-stats"><div class="cache-stat"><strong id="drawerCacheCount">0</strong><span>缓存词条</span></div><div class="cache-stat"><strong id="drawerCacheSize">0 KB</strong><span>占用空间</span></div></div><div class="cache-list" id="drawerCacheList"></div><button class="btn-danger" id="clearCacheBtn" type="button"><svg class="icon"><use href="#i-trash"></use></svg>清空全部缓存</button></section>
+      <section class="set-section"><h3 class="set-title"><svg class="icon"><use href="#i-pin"></use></svg>悬浮窗口</h3><div class="switch-row"><div><strong>窗口置顶</strong><span>保持在其他应用窗口之上</span></div><button class="switch" id="pinSwitch" type="button" role="switch" aria-checked="true" aria-label="窗口置顶"></button></div><div class="set-actions" style="margin-top:4px"><button class="btn-outline" id="resetPositionBtn" type="button" style="height:31px;font-size:10.5px"><svg class="icon"><use href="#i-reset"></use></svg>重置到屏幕右下角</button></div></section>
+      <div class="proto-note"><strong>桌面端实现说明</strong><br>正式版使用 PyQt6 无边框置顶窗口；全局热键由 Windows RegisterHotKey 注册，通过模拟 Ctrl+C 读取剪贴板选中文本，并以 SQLite / JSON 保存本地缓存。本页为离线可交互 HTML 原型。</div>
+    </div>
+  </section>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</aside>
+
+<dialog id="conflictDialog" aria-labelledby="conflictTitle"><div class="dialog-body"><div class="dialog-icon"><svg class="icon"><use href="#i-alert"></use></svg></div><h3 id="conflictTitle">快捷键注册失败</h3><p><kbd id="conflictCombo">Ctrl + Shift + S</kbd> 已被系统或其他应用占用，无法注册为全局划词热键。请更换一组未被占用的快捷键。</p></div><div class="dialog-actions"><button class="cancel" type="button" data-close-dialog="conflictDialog">保留原热键</button><button class="confirm" id="changeConflictBtn" type="button">更换快捷键</button></div></dialog>
+<dialog id="clearDialog" aria-labelledby="clearTitle"><div class="dialog-body"><div class="dialog-icon"><svg class="icon"><use href="#i-trash"></use></svg></div><h3 id="clearTitle">清空全部本地缓存？</h3><p>当前已缓存 <strong id="clearCount">0</strong> 条词条。清空后无法恢复，下一次查询将重新请求释义并写入缓存。</p></div><div class="dialog-actions"><button class="cancel" type="button" data-close-dialog="clearDialog">取消</button><button class="danger" id="confirmClearBtn" type="button">确认清空</button></div></dialog>
+
+<script>
+(function(){
+'use strict';
+const ENTRIES = {
+'indemnity':{lang:'en',term:'indemnity',phonetic:'/ɪnˈdem.nə.ti/',part:'noun · 名词',kind:'名词',basics:['赔偿；补偿；保障。','使某人免受损失或法律责任的承诺。'],legal:'<p>法律英语核心词。在合同中通常指一方就特定损失、索赔或第三方责任向另一方作出补偿的承诺；注意与 <mark>damages（损害赔偿金）</mark>、<mark>guarantee（担保）</mark> 区分。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['indemnification','hold harmless','compensation','reparation']},{label:'普通书面用语',tone:'general',words:['protection','security','insurance','safeguard']}]},
+'execute':{lang:'en',term:'execute',phonetic:'/ˈek.sɪ.kjuːt/',part:'verb · 动词',kind:'动词',basics:['执行；实施；完成。','正式签署（合同、契据）使其生效。'],legal:'<p>在合同法中常指正式签署并完成合同订立手续。<mark>executed contract</mark> 指已签署生效的合同，不等同于 <mark>executory contract（待履行合同）</mark>。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['enter into','sign and deliver','consummate','effect']},{label:'普通书面用语',tone:'general',words:['carry out','perform','complete','implement']}]},
+'consideration':{lang:'en',term:'consideration',phonetic:'/kənˌsɪd.əˈreɪ.ʃən/',part:'noun · 名词',kind:'名词',basics:['考虑；斟酌；体谅。','对价；约因；为换取承诺而付出的代价。'],legal:'<p>英美合同法中，指一方为换取对方承诺而提供的具有法律价值的利益或代价。<mark>缺乏对价可能导致承诺不具约束力</mark>，但须结合契据（deed）等例外规则判断。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['legal consideration','quid pro quo','bargained-for exchange']},{label:'普通书面用语',tone:'general',words:['payment','recompense','return','factor']}]},
+'forthwith':{lang:'en',term:'forthwith',phonetic:'/ˌfɔːθˈwɪð/',part:'adverb · 副词',kind:'副词',basics:['立即；马上；毫不迟延地。'],legal:'<p>合同通知、补救与违约条款中的正式时间用语，通常要求相关方在收到通知后<mark>立即履行或采取行动</mark>；具体时限仍应结合条款语境与履行可能性解释。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['immediately upon notice','without delay','forthwith upon demand']},{label:'普通书面用语',tone:'general',words:['at once','promptly','right away','speedily']}]},
+'material':{lang:'en',term:'material',phonetic:'/məˈtɪə.ri.əl/',part:'adjective / noun · 形容词 / 名词',kind:'形容词 / 名词',basics:['物质的；由材料构成的；材料。','重要的；实质性的；有重大影响的。'],legal:'<p>在合同中常表示“实质性的、足以影响决策或履行的”。如 <mark>material adverse change（重大不利变化）</mark>、<mark>material breach（重大违约）</mark>，通常排除轻微或无关紧要的瑕疵。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['substantial','material adverse','legally significant','germane']},{label:'普通书面用语',tone:'general',words:['important','relevant','significant','notable']}]},
+'represent':{lang:'en',term:'represent',phonetic:'/ˌreprɪˈzent/',part:'verb · 动词',kind:'动词',basics:['代表；代理；维护……的利益。','表示；陈述；描绘。'],legal:'<p>在交易文件中常指一方就事实作出陈述与保证（<mark>represent and warrant</mark>）。陈述不实可能触发违约、赔偿甚至欺诈责任，需与单纯的“声称”区分。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['warrant','declare','covenant','act on behalf of']},{label:'普通书面用语',tone:'general',words:['state','describe','stand for','symbolize']}]},
+'party':{lang:'en',term:'party',phonetic:'/ˈpɑː.ti/',part:'noun · 名词',kind:'名词',basics:['聚会；社交活动。','当事人；一方；参与方。'],legal:'<p>合同、诉讼或交易中的“当事人 / 一方”，如 <mark>Party A</mark>、<mark>third party</mark>、<mark>innocent party</mark>；在正式文件中通常不取“聚会”这一日常含义。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['contracting party','party hereto','principal','counterparty']},{label:'普通书面用语',tone:'general',words:['participant','side','group','individual']}]},
+'assignment':{lang:'en',term:'assignment',phonetic:'/əˈsaɪn.mənt/',part:'noun · 名词',kind:'名词',basics:['分配；指派；（课后）作业。','转让；让与；权利转移。'],legal:'<p>指合同权利义务的让与，尤指债权人将合同权利转让给第三人。<mark>未经对方同意的概括转让</mark>通常受合同条款限制，应与 delegation（义务委托）区分。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['assignment and transfer','cession','conveyance','novation']},{label:'普通书面用语',tone:'general',words:['allocation','transfer','task','allotment']}]},
+'waiver':{lang:'en',term:'waiver',phonetic:'/ˈweɪ.vər/',part:'noun · 名词',kind:'名词',basics:['放弃；弃权；免责声明。','弃权书；权利放弃条款。'],legal:'<p>指当事人明示或默示放弃已知权利。合同中常设 <mark>no waiver 条款</mark>，防止一次容忍或迟延被解释为永久放弃追究违约的权利。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['express waiver','release','renunciation of rights','forbearance']},{label:'普通书面用语',tone:'general',words:['relinquishment','giving up','concession','surrender']}]},
+'force majeure':{lang:'en',term:'force majeure',phonetic:'/ˌfɔːs mæˈʒɜː/',part:'noun phrase · 名词短语',kind:'名词短语',basics:['不可抗力；人力不可抗拒的情况。'],legal:'<p>指超出合理控制、无法预见或避免的重大事件。英美合同常通过 <mark>force majeure clause</mark> 分配通知、减损与解除后果；没有约定时可能适用 frustration（合同落空）规则。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['force majeure event','act of God','impossibility of performance']},{label:'普通书面用语',tone:'general',words:['uncontrollable event','unforeseen emergency','exceptional circumstance']}]},
+'liability':{lang:'en',term:'liability',phonetic:'/ˌlaɪ.əˈbɪl.ə.ti/',part:'noun · 名词',kind:'名词',basics:['责任；义务。','负债；债务；不利因素。'],legal:'<p>指合同、侵权或法定责任。<mark>limitation of liability 条款</mark>常限制赔偿范围；应区分 liability（责任本身）与 damages（损害赔偿金）。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['legal liability','obligation','exposure','indebtedness']},{label:'普通书面用语',tone:'general',words:['responsibility','burden','accountability','drawback']}]},
+'termination':{lang:'en',term:'termination',phonetic:'/ˌtɜː.mɪˈneɪ.ʃən/',part:'noun · 名词',kind:'名词',basics:['终止；结束；停止。','解雇；解除关系。'],legal:'<p>合同的终止或解除。需区分 <mark>termination for convenience（任意解除）</mark>与 <mark>termination for cause（因违约解除）</mark>，二者在通知期、赔偿与存续条款上可能不同。</p>',synonyms:[{label:'合同正式用语',tone:'formal',words:['rescission','cancellation','discharge','expiry']},{label:'普通书面用语',tone:'general',words:['ending','conclusion','close','cessation']}]},
+'不可抗力':{lang:'zh',term:'不可抗力',phonetic:'',part:'名词短语',kind:'名词短语',basics:['不能预见、不能避免且不能克服的客观情况。','致使合同目的不能实现时，可依法部分或全部免除责任的法定事由。'],legal:'<p>常用于合同中的 <mark>force majeure clause（不可抗力条款）</mark>，约定通知义务、证明责任、减损措施及合同解除后果；不可随意扩大至普通商业风险。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['force majeure','force majeure event','act of God']},{label:'普通书面用语',tone:'general',words:['unforeseeable circumstances',"beyond one's control",'uncontrollable event']}]},
+'对价':{lang:'zh',term:'对价',phonetic:'',part:'名词',kind:'名词',basics:['一方为换取对方承诺或行为而付出的代价或利益。','英美合同法中使允诺具有约束力的重要要件。'],legal:'<p>对应 <mark>consideration</mark>。传统规则要求对价具有法律价值且经过交换；须注意“过去的对价通常不构成有效对价”等限制。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['consideration','legal consideration','quid pro quo','bargained-for exchange']},{label:'普通书面用语',tone:'general',words:['payment','return benefit','recompense']}]},
+'善意取得':{lang:'zh',term:'善意取得',phonetic:'',part:'名词短语',kind:'名词短语',basics:['无权处分人将财产转让给善意第三人时，第三人在符合法定条件的情况下取得该财产权利的制度。'],legal:'<p>对应 <mark>bona fide acquisition</mark> 或 <mark>acquisition in good faith</mark>。常见构成要件包括受让人善意、支付合理对价并完成交付或登记。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['bona fide acquisition','acquisition in good faith','good-faith purchase']},{label:'普通书面用语',tone:'general',words:['innocent acquisition','purchase by an innocent buyer']}]},
+'合同':{lang:'zh',term:'合同',phonetic:'',part:'名词',kind:'名词',basics:['平等主体之间设立、变更、终止民事法律关系的协议。','约定双方权利义务并具有法律约束力的文件。'],legal:'<p>对应 <mark>contract</mark>。在正式交易文件中，agreement 可泛指协议，而 contract 更强调<mark>可强制执行的合意与对价</mark>；具体译法取决于文件性质与适用法。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['contract','agreement','covenant','instrument']},{label:'普通书面用语',tone:'general',words:['arrangement','understanding','compact','deal']}]},
+'甲方':{lang:'zh',term:'甲方',phonetic:'',part:'名词',kind:'名词',basics:['合同中约定的一方当事人，通常为委托方或主要权利方。'],legal:'<p>常见对应 <mark>Party A</mark>。若合同已明确定义甲方为买方、委托方或披露方，宜优先使用 <mark>Buyer / Client / Disclosing Party</mark> 等实质称谓，避免逐字直译。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['Party A','First Party','Client','Principal']},{label:'普通书面用语',tone:'general',words:['one party','the commissioning side','the engaging party']}]},
+'乙方':{lang:'zh',term:'乙方',phonetic:'',part:'名词',kind:'名词',basics:['合同中与甲方相对的另一方当事人，通常为受托方或服务提供方。'],legal:'<p>常见对应 <mark>Party B</mark>。可根据实际交易角色译为 <mark>Contractor / Service Provider / Counterparty</mark>；在定义条款中应保持称谓前后一致。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['Party B','Second Party','Contractor','Counterparty']},{label:'普通书面用语',tone:'general',words:['the other party','the hired side','the service provider']}]},
+'违约':{lang:'zh',term:'违约',phonetic:'',part:'动词 / 名词',kind:'动词 / 名词',basics:['违反合同约定或法定义务的行为。','未按约履行、拒绝履行或履行不符合约定。'],legal:'<p>对应 <mark>breach of contract</mark>；default 更常用于<mark>金钱债务到期未付</mark>或合同约定的特定违约事件。需结合违约程度区分 material breach 与 minor breach。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['breach of contract','default','non-performance','breach of covenant']},{label:'普通书面用语',tone:'general',words:['broken promise','failure to perform','infringement']}]},
+'赔偿':{lang:'zh',term:'赔偿',phonetic:'',part:'动词 / 名词',kind:'动词 / 名词',basics:['对因侵权或违约造成的损失给予弥补。','补偿、赔付的钱款或行为。'],legal:'<p>须按语境选择：<mark>indemnity</mark> 强调补偿承诺与责任兜底，<mark>damages</mark> 指法院判定的损害赔偿金，<mark>compensation</mark> 为一般补偿。合同起草时应与责任范围条款保持一致。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['indemnification','damages','compensation','restitution']},{label:'普通书面用语',tone:'general',words:['reimbursement','redress','recompense']}]},
+'解除':{lang:'zh',term:'解除',phonetic:'',part:'动词',kind:'动词',basics:['停止原有的法律关系或约束。','使合同权利义务归于消灭。'],legal:'<p>合同语境常用 <mark>termination</mark>（终止/解除）或 <mark>rescission</mark>（撤销并恢复原状）。普通法下解除后果取决于合同条款、违约性质与适用法，不宜一律译为 cancel。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['termination','rescission','discharge','cancellation']},{label:'普通书面用语',tone:'general',words:['ending','calling off','cancellation','dissolution']}]},
+'转让':{lang:'zh',term:'转让',phonetic:'',part:'动词 / 名词',kind:'动词 / 名词',basics:['将自己的财产、权利或义务移转给他人。','让与；过户。'],legal:'<p>权利转让通常用 <mark>assignment</mark>，财产所有权移转常用 <mark>transfer</mark>，不动产或权益让与可用 <mark>conveyance</mark>。义务移转须关注对方同意及 delegation / novation 的区别。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['assignment','transfer','conveyance','novation']},{label:'普通书面用语',tone:'general',words:['handover','passing on','sale','allocation']}]},
+'保证':{lang:'zh',term:'保证',phonetic:'',part:'动词 / 名词',kind:'动词 / 名词',basics:['担保；承诺确保某事实现。','保证条款；担保责任。'],legal:'<p>交易文件中须区分：<mark>warranty</mark> 为对事实或质量的保证，<mark>guarantee</mark> 常指担保责任，<mark>covenant</mark> 则是当事人承诺将来作为或不作为的约定。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['warranty','guarantee','covenant','undertaking']},{label:'普通书面用语',tone:'general',words:['assurance','pledge','promise','commitment']}]},
+'通知':{lang:'zh',term:'通知',phonetic:'',part:'动词 / 名词',kind:'动词 / 名词',basics:['把事项告知他人。','告知事项的书面或口头信息。'],legal:'<p>对应 <mark>notice</mark>。合同中的通知条款通常规范送达方式、收件地址与视为送达时间；普通告知可译作 notification，但正式权利行使应优先使用 notice。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['notice','written notice','notification','communication']},{label:'普通书面用语',tone:'general',words:['announcement','advance warning','information','intimation']}]},
+'合理努力':{lang:'zh',term:'合理努力',phonetic:'',part:'名词短语',kind:'名词短语',basics:['在具体情形下适当、审慎地采取行动。','合同中对努力程度的弹性标准。'],legal:'<p>常见对应 <mark>reasonable efforts</mark>。它与 best efforts、commercially reasonable efforts 的义务强度并非完全相同；应结合适用法、交易类型与条款定义判断。</p>',legalTone:'zh',synonyms:[{label:'合同正式用语',tone:'formal',words:['reasonable efforts','commercially reasonable efforts','due diligence']},{label:'普通书面用语',tone:'general',words:['appropriate steps','reasonable endeavor','proper attempts']}]}
+};
+
+const CACHE_KEY='lvci-demo-cache-v1',SETTINGS_KEY='lvci-demo-settings-v1',STATS_KEY='lvci-demo-stats-v1';
+const $=(sel,root)=>(root||document).querySelector(sel);
+const $$=(sel,root)=>Array.from((root||document).querySelectorAll(sel));
+const memoryStore={};
+const storage={
+ get(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):(key in memoryStore?memoryStore[key]:fallback);}catch(e){return key in memoryStore?memoryStore[key]:fallback;}},
+ set(key,value){memoryStore[key]=value;try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}},
+ remove(key){delete memoryStore[key];try{localStorage.removeItem(key);}catch(e){}}
+};
+let settings=Object.assign({}, {hotkey:'Ctrl+Shift+Z',pinned:true}, storage.get(SETTINGS_KEY,{}));
+let cache=storage.get(CACHE_KEY,null);
+const clone=value=>JSON.parse(JSON.stringify(value));
+function saveCache(){storage.set(CACHE_KEY,cache);}
+function saveSettings(){storage.set(SETTINGS_KEY,settings);}
+if(!cache||typeof cache!=='object'){
+ cache={};
+ ['indemnity','对价','force majeure'].forEach(term=>{const entry=ENTRIES[term];if(entry)cache[entry.lang+':'+entry.term.toLowerCase()]={entry:clone(entry),cachedAt:Date.now()};});
+ saveCache();
+}
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+let stats=storage.get(STATS_KEY,null);
+if(!stats||stats.date!==todayKey())stats={date:todayKey(),queries:0,hits:0,totalLatency:0};
+function saveStats(){storage.set(STATS_KEY,stats);}
+
+const dictWindow=$('#dictWindow'),dragHandle=$('#dragHandle'),searchForm=$('#searchForm'),queryInput=$('#queryInput'),clearInputBtn=$('#clearInputBtn'),detectHint=$('#detectHint'),resultScroll=$('#resultScroll'),resultContent=$('#resultContent'),settingsDrawer=$('#settingsDrawer'),pinBtn=$('#pinBtn'),toastEl=$('#toast'),recordStatus=$('#recordStatus'),recordHotkeyBtn=$('#recordHotkeyBtn');
+let currentMode='auto',currentEntry=null,queryToken=0,recording=false,oldHotkeyBeforeRecording=settings.hotkey,toastTimer=null;
+
+function escapeHTML(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function cleanTerm(value){return String(value||'').replace(/\s+/g,' ').trim().slice(0,60);}
+function detectLang(term){return /[\u3400-\u9fff]/.test(term)?'zh':'en';}
+function effectiveLang(term){return currentMode==='auto'?detectLang(term):currentMode;}
+function normalizeEnglish(term){return term.toLowerCase().replace(/[’]/g,"'").replace(/^[^a-z]+|[^a-z' -]+$/g,'').replace(/\s+/g,' ').trim();}
+function getEntry(term,lang){
+ if(lang==='en'){const key=normalizeEnglish(term);if(ENTRIES[key])return ENTRIES[key];if(key.endsWith('ies')&&ENTRIES[key.slice(0,-3)+'y'])return ENTRIES[key.slice(0,-3)+'y'];if(key.endsWith('s')&&ENTRIES[key.slice(0,-1)])return ENTRIES[key.slice(0,-1)];return null;}
+ return ENTRIES[term.replace(/\s+/g,'')]||ENTRIES[term]||null;
+}
+function cacheKey(entry){return entry.lang+':'+entry.term.toLowerCase();}
+function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+function showToast(message){clearTimeout(toastTimer);toastEl.textContent=message;toastEl.classList.add('show');toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2300);}
+
+function renderKeyCombo(el,combo){el.innerHTML=combo.split('+').map((part,i)=>(i?'<span class="plus">+</span>':'')+'<kbd>'+escapeHTML(part)+'</kbd>').join('');}
+function refreshHotkeyUI(){
+ const label=settings.hotkey.replace(/\+/g,' + ');$('#topHotkey').textContent=label;$('#docHotkey').textContent=label;renderKeyCombo($('#keyComboMirror'),settings.hotkey);renderKeyCombo($('#keyComboSettings'),settings.hotkey);
+}
+function refreshPinUI(){
+ const pinned=!!settings.pinned;pinBtn.classList.toggle('active',pinned);pinBtn.setAttribute('aria-pressed',String(pinned));pinBtn.title=pinned?'取消置顶':'窗口置顶';$('#pinSwitch').setAttribute('aria-checked',String(pinned));$('#pinDot').classList.toggle('off',!pinned);$('#pinStatusText').textContent=pinned?'窗口已置顶':'置顶已关闭';$('#pinReadoutDot').classList.toggle('off',!pinned);$('#pinReadoutText').textContent=pinned?'已置顶 · 可拖动':'未置顶 · 可拖动';$('.pin-readout').style.opacity=pinned?'1':'.72';
+}
+function togglePin(){settings.pinned=!settings.pinned;saveSettings();refreshPinUI();showToast(settings.pinned?'窗口已置顶':'已取消窗口置顶');}
+function refreshModeUI(){
+ $$('.direction-seg [data-mode]').forEach(btn=>{const active=btn.dataset.mode===currentMode;btn.classList.toggle('active',active);btn.setAttribute('aria-checked',String(active));});updateHint();
+}
+function updateHint(){
+ const term=cleanTerm(queryInput.value);detectHint.classList.remove('warn');clearInputBtn.hidden=!queryInput.value;
+ if(!term){detectHint.textContent=currentMode==='auto'?'自动识别语种':(currentMode==='en'?'英 → 中':'中 → 英');queryInput.placeholder=currentMode==='zh'?'输入中文词语或短语…':(currentMode==='en'?'输入英文单词或短语…':'输入英文或中文…');return;}
+ const detected=detectLang(term);
+ if(currentMode==='auto')detectHint.textContent=detected==='en'?'识别为英文 · 英 → 中':'识别为中文 · 中 → 英';
+ else if(currentMode==='en'){if(detected==='en')detectHint.textContent='英 → 中';else{detectHint.textContent='当前需输入英文';detectHint.classList.add('warn');}}
+ else{if(detected==='zh')detectHint.textContent='中 → 英';else{detectHint.textContent='当前需输入中文';detectHint.classList.add('warn');}}
+}
+function updateStatsUI(){
+ const queries=stats.queries||0,hits=stats.hits||0,rate=queries?Math.round(hits/queries*100):0,avg=queries?Math.round(stats.totalLatency/queries):0;
+ $('#statQueries').textContent=queries;$('#statHitRate').textContent=rate;$('#statHitFoot').textContent=hits+' 次直接读取本地缓存';$('#statLatency').textContent=queries?avg:'—';$('#statCached').textContent=Object.keys(cache).length;renderCacheSummary();renderCacheDrawer();
+}
+function renderCacheSummary(){
+ const wrap=$('#cacheSummary'),items=Object.values(cache).sort((a,b)=>b.cachedAt-a.cachedAt).slice(0,4);
+ wrap.innerHTML=items.length?items.map(item=>'<button class="cache-chip" type="button" data-cache-query="'+escapeHTML(item.entry.term)+'"><i></i>'+escapeHTML(item.entry.term)+'</button>').join(''):'<span class="cache-empty">暂无缓存词条</span>';
+}
+function relativeTime(ts){const sec=Math.max(0,Math.floor((Date.now()-ts)/1000));if(sec<60)return'刚刚';if(sec<3600)return Math.floor(sec/60)+' 分钟前';if(sec<86400)return Math.floor(sec/3600)+' 小时前';return Math.floor(sec/86400)+' 天前';}
+function renderCacheDrawer(){
+ const entries=Object.values(cache).sort((a,b)=>b.cachedAt-a.cachedAt),size=new Blob([JSON.stringify(cache)]).size;
+ $('#drawerCacheCount').textContent=entries.length;$('#drawerCacheSize').textContent=size<1024?Math.max(1,Math.round(size/1024))+' KB':(size/1024).toFixed(1)+' KB';
+ const list=$('#drawerCacheList');list.innerHTML=entries.length?entries.slice(0,6).map(item=>'<div class="cache-item"><button type="button" data-cache-query="'+escapeHTML(item.entry.term)+'">'+escapeHTML(item.entry.term)+'</button><span>'+escapeHTML(relativeTime(item.cachedAt))+'</span></div>').join(''):'<div class="cache-list-empty">缓存已清空，下一次查询将重新请求释义</div>';
+}
+function recordQuery(latency,hit){stats.queries+=1;stats.hits+=hit?1:0;stats.totalLatency+=latency;saveStats();updateStatsUI();}
+
+function skeletonHTML(term,lang){return '<div class="result-animate"><div class="result-top"><div class="source-row"><span class="source-badge">正在查询</span><span class="latency">'+(lang==='en'?'英 → 中':'中 → 英')+'</span></div></div><div class="skeleton"><div class="sk title"></div><div class="sk short"></div><div class="sk mid"></div><div class="sk block"></div><div class="sk mid"></div><div class="sk short"></div></div><div style="margin-top:18px;color:#8a918d;font-size:11px">正在获取 “'+escapeHTML(term)+'” 的释义与法律语境…</div></div>';}
+function renderMismatch(){resultScroll.setAttribute('aria-busy','false');resultContent.innerHTML='<div class="empty-state result-animate"><div class="empty-icon"><svg class="icon"><use href="#i-layers"></use></svg></div><strong>当前方向与输入语种不一致</strong><span>当前为'+(currentMode==='en'?'英译中':'中译英')+'模式，请输入'+(currentMode==='en'?'英文':'中文')+'词条，或切换到“自动识别”。</span><button class="btn-outline" type="button" data-set-auto>切换到自动识别</button></div>';currentEntry=null;}
+function renderMissing(term,lang){
+ resultScroll.setAttribute('aria-busy','false');const chips=lang==='en'?['indemnity','execute','force majeure']:['对价','不可抗力','善意取得'];
+ resultContent.innerHTML='<div class="empty-state result-animate"><div class="empty-icon"><svg class="icon"><use href="#i-book"></use></svg></div><strong>原型词库暂未收录 “'+escapeHTML(term)+'”</strong><span>本页为离线 HTML 原型，内置 24 个高频法律词条。正式桌面版将在此处接入在线词典并写入本地缓存。</span><div class="quick-terms" style="justify-content:center;margin-top:14px;overflow:visible;flex-wrap:wrap">'+chips.map(w=>'<button type="button" data-query="'+escapeHTML(w)+'">'+escapeHTML(w)+'</button>').join('')+'</div></div>';currentEntry=null;
+}
+function renderResult(entry,meta){
+ currentEntry=entry;resultScroll.setAttribute('aria-busy','false');
+ const sourceIcon=meta.cached?'<svg class="icon"><use href="#i-zap"></use></svg>缓存命中':'<svg class="icon"><use href="#i-refresh"></use></svg>在线释义 · 已缓存',dir=entry.lang==='en'?'英 → 中':'中 → 英';
+ const meanings=entry.basics.map((text,i)=>'<li data-index="'+String(i+1).padStart(2,'0')+'">'+escapeHTML(text)+'</li>').join('');
+ const syn=entry.synonyms.map(group=>'<div class="syn-row '+group.tone+'"><div class="syn-label '+group.tone+'"><i></i>'+escapeHTML(group.label)+' <span class="dir-label '+group.tone+'">'+(entry.lang==='en'?'EN':'ZH→EN')+'</span></div><div class="syn-words">'+group.words.map(word=>'<span class="syn-word">'+escapeHTML(word)+'</span>').join('')+'</div></div>').join('');
+ const pronounce=entry.phonetic?'<button class="pronounce" type="button" id="pronounceBtn" title="朗读单词" aria-label="朗读 '+escapeHTML(entry.term)+'"><svg class="icon"><use href="#i-volume"></use></svg></button>':'',phonetic=entry.phonetic?'<div class="phonetic">'+escapeHTML(entry.phonetic)+'</div>':'';
+ const legalClass=entry.legalTone==='zh'?' legal-callout zh':' legal-callout',legalTitle=entry.lang==='en'?'熟词僻义 · 法律英语重点':'法务语境 · 译法辨析';
+ resultContent.innerHTML='<article class="result-animate"><div class="result-top"><div class="source-row"><span class="source-badge '+(meta.cached?'cache':'')+'">'+sourceIcon+'</span><span class="latency">'+dir+' · '+meta.latency+' ms</span></div><button class="copy-btn" id="copyResultBtn" type="button" title="复制释义" aria-label="复制释义"><svg class="icon"><use href="#i-copy"></use></svg></button></div><div class="word-head"><div class="word-line"><h2 class="word-title">'+escapeHTML(entry.term)+'</h2>'+pronounce+'</div>'+phonetic+'<div class="word-kind"><span>'+escapeHTML(entry.part)+'</span><span>·</span><span>'+(entry.lang==='en'?'英文词条':'中文词条')+'</span></div></div><section class="result-section"><div class="section-label"><h3>基础释义</h3><span>BASIC MEANING</span></div><ol class="meaning-list">'+meanings+'</ol></section><section class="result-section"><div class="'+legalClass.trim()+'"><div class="legal-title"><svg class="icon"><use href="#i-scale"></use></svg>'+legalTitle+'</div>'+entry.legal+'</div></section><section class="result-section"><div class="section-label"><h3>同义替换词</h3><span>REGISTER MATTERS</span></div><div class="syn-groups">'+syn+'</div></section><div class="result-note"><span>'+(meta.cached?'本地缓存读取，未发起网络请求':'本次结果已写入本地缓存')+'</span><span>律词 · 法务释义</span></div></article>';
+ const pronounceBtn=$('#pronounceBtn');if(pronounceBtn)pronounceBtn.addEventListener('click',()=>{if(!('speechSynthesis'in window)){showToast('当前浏览器不支持语音朗读');return;}speechSynthesis.cancel();const utter=new SpeechSynthesisUtterance(entry.term);utter.lang='en-GB';utter.rate=.86;speechSynthesis.speak(utter);});
+ const copyBtn=$('#copyResultBtn');if(copyBtn)copyBtn.addEventListener('click',()=>copyResult(entry));resultScroll.scrollTop=0;
+}
+async function copyResult(entry){
+ const plainLegal=entry.legal.replace(/<[^>]+>/g,''),text=entry.term+(entry.phonetic?' '+entry.phonetic:'')+'\n'+entry.part+'\n\n基础释义\n'+entry.basics.map((x,i)=>(i+1)+'. '+x).join('\n')+'\n\n法律语境\n'+plainLegal+'\n\n同义替换\n'+entry.synonyms.map(g=>g.label+'：'+g.words.join('、')).join('\n');
+ try{await navigator.clipboard.writeText(text);showToast('释义已复制到剪贴板');}catch(e){const area=document.createElement('textarea');area.value=text;area.style.cssText='position:fixed;opacity:0';document.body.appendChild(area);area.select();try{document.execCommand('copy');showToast('释义已复制到剪贴板');}catch(err){showToast('复制失败，请手动选择文本');}area.remove();}
+}
+async function performQuery(rawTerm,options){
+ options=options||{};const term=cleanTerm(rawTerm);if(!term){showToast('请输入要查询的英文或中文词条');queryInput.focus();return;}queryInput.value=term;updateHint();
+ const lang=effectiveLang(term);if((currentMode==='en'&&detectLang(term)!=='en')||(currentMode==='zh'&&detectLang(term)!=='zh')){renderMismatch();return;}
+ const token=++queryToken,candidate=getEntry(term,lang),key=candidate?cacheKey(candidate):lang+':'+(lang==='en'?normalizeEnglish(term):term),cached=cache[key];
+ if(cached){const latency=4+Math.floor(Math.random()*4);cached.cachedAt=Date.now();saveCache();recordQuery(latency,true);renderResult(cached.entry,{cached:true,latency});if(options.fromHotkey)showToast('已抓取选中文字并命中缓存');return;}
+ resultScroll.setAttribute('aria-busy','true');resultContent.innerHTML=skeletonHTML(term,lang);
+ const networkLatency=260+Math.floor(Math.random()*150);await wait(networkLatency);if(token!==queryToken)return;
+ const entry=getEntry(term,lang);recordQuery(networkLatency,false);if(!entry){renderMissing(term,lang);return;}
+ cache[cacheKey(entry)]={entry:clone(entry),cachedAt:Date.now()};saveCache();renderResult(entry,{cached:false,latency:networkLatency});if(options.fromHotkey)showToast('已抓取选中文字并完成查询');
+}
+function setMode(mode){if(!['auto','en','zh'].includes(mode))return;currentMode=mode;refreshModeUI();const term=cleanTerm(queryInput.value);if(term)performQuery(term);}
+function openSettings(focusHotkey){settingsDrawer.classList.add('open');settingsDrawer.setAttribute('aria-hidden','false');$('#settingsBtn').classList.add('active');if(focusHotkey)setTimeout(()=>$('#hotkeySection').scrollIntoView({block:'start',behavior:'smooth'}),80);}
+function closeSettings(){cancelRecording();settingsDrawer.classList.remove('open');settingsDrawer.setAttribute('aria-hidden','true');$('#settingsBtn').classList.remove('active');}
+
+function eventToCombo(e){
+ const key=e.key;if(['Control','Shift','Alt','Meta'].includes(key))return null;const mods=[];if(e.ctrlKey)mods.push('Ctrl');if(e.altKey)mods.push('Alt');if(e.shiftKey)mods.push('Shift');if(e.metaKey)mods.push('Win');let main=key;
+ if(key===' ')main='Space';else if(key.length===1)main=key.toUpperCase();else if(key==='Escape')main='Esc';else if(key==='ArrowUp')main='Up';else if(key==='ArrowDown')main='Down';else if(key==='ArrowLeft')main='Left';else if(key==='ArrowRight')main='Right';return mods.concat(main).join('+');
+}
+function isReservedCombo(combo){
+ const reserved=new Set(['Ctrl+C','Ctrl+V','Ctrl+X','Ctrl+A','Ctrl+Z','Ctrl+Y','Ctrl+S','Ctrl+P','Ctrl+F','Ctrl+N','Ctrl+O','Ctrl+Shift+S','Ctrl+Shift+C','Ctrl+Shift+V','Ctrl+Shift+N','Ctrl+Shift+T','Ctrl+Shift+W','Alt+F4','Alt+Tab','Ctrl+Alt+Delete','Ctrl+Space','Alt+Space']);
+ if(reserved.has(combo))return true;const main=combo.split('+').pop();if(/^F\d{1,2}$/.test(main))return false;return !(combo.includes('Ctrl+Shift')||combo.includes('Ctrl+Alt')||combo.includes('Alt+Shift'));
+}
+function startRecording(){oldHotkeyBeforeRecording=settings.hotkey;recording=true;$('#hotkeyPanel').classList.add('recording');recordHotkeyBtn.innerHTML='<span>等待按键…</span>';recordStatus.textContent='请直接按下新的组合键，按 Esc 取消';recordStatus.classList.add('active');openSettings(false);}
+function cancelRecording(){if(!recording)return;recording=false;settings.hotkey=oldHotkeyBeforeRecording;$('#hotkeyPanel').classList.remove('recording');recordHotkeyBtn.innerHTML='<svg class="icon"><use href="#i-edit"></use></svg><span>重新录制</span>';recordStatus.textContent='当前热键可用';recordStatus.classList.remove('active');}
+function showConflict(combo){$('#conflictCombo').textContent=combo.replace(/\+/g,' + ');const dialog=$('#conflictDialog');if(typeof dialog.showModal==='function')dialog.showModal();else window.alert('快捷键 '+combo+' 已被占用，请更换。');}
+function handleRecordKey(e){
+ e.preventDefault();e.stopPropagation();if(e.key==='Escape'){cancelRecording();recordStatus.textContent='已取消录制，保留原快捷键';return;}const combo=eventToCombo(e);if(!combo){recordStatus.textContent='请同时包含 Ctrl / Alt 与一个主键，例如 Ctrl+Shift+Z';return;}
+ recording=false;$('#hotkeyPanel').classList.remove('recording');recordHotkeyBtn.innerHTML='<svg class="icon"><use href="#i-edit"></use></svg><span>重新录制</span>';
+ if(isReservedCombo(combo)){settings.hotkey=oldHotkeyBeforeRecording;recordStatus.textContent=combo.replace(/\+/g,' + ')+' 注册失败，当前保留 '+settings.hotkey.replace(/\+/g,' + ');recordStatus.classList.remove('active');showConflict(combo);return;}
+ settings.hotkey=combo;saveSettings();refreshHotkeyUI();recordStatus.textContent='已注册 '+combo.replace(/\+/g,' + ')+'，可在当前窗口直接测试';recordStatus.classList.remove('active');showToast('划词快捷键已更新为 '+combo.replace(/\+/g,' + '));
+}
+function matchesHotkey(e){return eventToCombo(e)===settings.hotkey;}
+async function captureSelection(){
+ if(recording)return;if(settingsDrawer.classList.contains('open'))closeSettings();let text='';const active=document.activeElement;
+ if(active&&(active.tagName==='INPUT'||active.tagName==='TEXTAREA')&&typeof active.selectionStart==='number'&&active.selectionStart!==active.selectionEnd)text=active.value.slice(active.selectionStart,active.selectionEnd);
+ if(!text){const selection=window.getSelection();text=selection?selection.toString():'';}
+ if(!text.trim()&&navigator.clipboard&&typeof navigator.clipboard.readText==='function'){try{text=await navigator.clipboard.readText();}catch(e){}}
+ text=cleanTerm(text);if(!text){showToast('未检测到选中文字，请先划选英文或中文');return;}currentMode='auto';refreshModeUI();await performQuery(text,{fromHotkey:true});
+}
+function clearCache(){cache={};saveCache();updateStatsUI();showToast('本地缓存已清空');}
+function resetPosition(){dictWindow.removeAttribute('style');dictWindow.classList.remove('dragging');showToast('已重置到屏幕右下角');}
+function downloadPage(){
+ const copy=document.documentElement.cloneNode(true),win=copy.querySelector('#dictWindow');if(win)win.removeAttribute('style');const drawerEl=copy.querySelector('#settingsDrawer');if(drawerEl){drawerEl.classList.remove('open');drawerEl.setAttribute('aria-hidden','true');}const toast=copy.querySelector('#toast');if(toast){toast.classList.remove('show');toast.textContent='';}
+ const blob=new Blob(['<!DOCTYPE html>\n'+copy.outerHTML],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='律词-法务桌面悬浮词典.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('已生成可下载的 HTML 文件');
+}
+
+let dragState=null;
+dragHandle.addEventListener('pointerdown',e=>{if(e.target.closest('button')||window.matchMedia('(max-width:1120px)').matches)return;const rect=dictWindow.getBoundingClientRect();dragState={dx:e.clientX-rect.left,dy:e.clientY-rect.top};dictWindow.style.left=rect.left+'px';dictWindow.style.top=rect.top+'px';dictWindow.style.right='auto';dictWindow.style.bottom='auto';dictWindow.classList.add('dragging');if(dragHandle.setPointerCapture)dragHandle.setPointerCapture(e.pointerId);e.preventDefault();});
+window.addEventListener('pointermove',e=>{if(!dragState)return;const rect=dictWindow.getBoundingClientRect(),maxLeft=Math.max(8,window.innerWidth-rect.width-8),maxTop=Math.max(8,window.innerHeight-rect.height-8);dictWindow.style.left=Math.min(maxLeft,Math.max(8,e.clientX-dragState.dx))+'px';dictWindow.style.top=Math.min(maxTop,Math.max(8,e.clientY-dragState.dy))+'px';});
+window.addEventListener('pointerup',()=>{dragState=null;dictWindow.classList.remove('dragging');});
+window.addEventListener('pointercancel',()=>{dragState=null;dictWindow.classList.remove('dragging');});
+window.addEventListener('resize',()=>{if(dictWindow.style.left){const rect=dictWindow.getBoundingClientRect();dictWindow.style.left=Math.max(8,Math.min(window.innerWidth-rect.width-8,rect.left))+'px';dictWindow.style.top=Math.max(8,Math.min(window.innerHeight-rect.height-8,rect.top))+'px';}});
+dragHandle.addEventListener('dblclick',e=>{if(!e.target.closest('button'))resetPosition();});
+
+searchForm.addEventListener('submit',e=>{e.preventDefault();performQuery(queryInput.value);});
+queryInput.addEventListener('input',updateHint);
+clearInputBtn.addEventListener('click',()=>{queryInput.value='';updateHint();queryInput.focus();});
+$$('.direction-seg [data-mode]').forEach(btn=>btn.addEventListener('click',()=>setMode(btn.dataset.mode)));
+$$('.word-link').forEach(btn=>btn.addEventListener('click',()=>{currentMode='auto';refreshModeUI();queryInput.value=btn.dataset.term;updateHint();performQuery(btn.dataset.term);}));
+$$('[data-doc-tab]').forEach(tab=>tab.addEventListener('click',()=>{const lang=tab.dataset.docTab;$$('[data-doc-tab]').forEach(item=>{const on=item===tab;item.classList.toggle('active',on);item.setAttribute('aria-selected',String(on));});$$('.doc-panel').forEach(panel=>{panel.hidden=panel.dataset.doc!==lang;});}));
+$('#downloadBtn').addEventListener('click',downloadPage);
+$('#topSettingsBtn').addEventListener('click',()=>openSettings(false));
+$('#settingsBtn').addEventListener('click',()=>openSettings(false));
+$('#closeSettingsBtn').addEventListener('click',closeSettings);
+$$('[data-open-hotkey]').forEach(btn=>btn.addEventListener('click',()=>{openSettings(true);setTimeout(startRecording,260);}));
+pinBtn.addEventListener('click',togglePin);$('#pinSwitch').addEventListener('click',togglePin);$('#resetPositionBtn').addEventListener('click',resetPosition);
+recordHotkeyBtn.addEventListener('click',()=>{if(recording)cancelRecording();else startRecording();});
+$('#testConflictBtn').addEventListener('click',()=>showConflict('Ctrl+Shift+S'));
+$('#clearCacheBtn').addEventListener('click',()=>{$('#clearCount').textContent=Object.keys(cache).length;const d=$('#clearDialog');if(d.showModal)d.showModal();else if(window.confirm('确认清空全部缓存？'))clearCache();});
+$('#confirmClearBtn').addEventListener('click',()=>{$('#clearDialog').close();clearCache();});
+$('#changeConflictBtn').addEventListener('click',()=>{$('#conflictDialog').close();openSettings(true);setTimeout(startRecording,260);});
+$$('[data-close-dialog]').forEach(btn=>btn.addEventListener('click',()=>$('#'+btn.dataset.closeDialog).close()));
+$$('dialog').forEach(dialog=>dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();}));
+document.addEventListener('click',e=>{
+ const cacheBtn=e.target.closest('[data-cache-query]');if(cacheBtn){closeSettings();currentMode='auto';refreshModeUI();queryInput.value=cacheBtn.dataset.cacheQuery;updateHint();performQuery(queryInput.value);return;}
+ const queryBtn=e.target.closest('[data-query]');if(queryBtn){currentMode='auto';refreshModeUI();performQuery(queryBtn.dataset.query);return;}
+ const autoBtn=e.target.closest('[data-set-auto]');if(autoBtn)setMode('auto');
+});
+window.addEventListener('keydown',e=>{if(recording){handleRecordKey(e);return;}if(matchesHotkey(e)){e.preventDefault();e.stopPropagation();captureSelection();}},true);
+window.addEventListener('beforeunload',()=>{if(recording)cancelRecording();});
+
+refreshHotkeyUI();refreshPinUI();refreshModeUI();updateStatsUI();performQuery('indemnity');
+})();
+</script>
+</body>
+</html>
